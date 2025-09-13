@@ -1,0 +1,121 @@
+#Task 1: Data Import & Inspection 
+#1. Import the dataset into R. 
+#2. Display the first few rows and column names. 
+#3. Check for missing values (NA) and handle them. 
+
+df = read.csv('weather.csv')
+head(df)
+
+colnames(df)
+colSums(is.na(df))
+sum(is.na(df))
+
+df$Temperature[is.na(df$Temperature)] <- mean(df$Temperature, na.rm = TRUE)
+df$Humidity[is.na(df$Humidity)] <- mean(df$Humidity, na.rm = TRUE)
+df$Rainfall[is.na(df$Rainfall)] <- mean(df$Rainfall, na.rm = TRUE)
+
+sum(is.na(df))
+
+#Task 2: Data Cleaning & Manipulation 
+#1. Filter the dataset to include only your city and 2 other cities of your choice. 
+#2. Create a new column: 
+#Temperature in Fahrenheit (Temp_F = Temp_C * 9/5 + 32) 
+#3. Calculate weekly averages for Temperature, Humidity, and Rainfall for each city.
+
+unique(df$City)
+
+df_filtered <- subset(df, City %in% c("Mumbai", "Delhi", "Kolkata"))
+head(df_filtered)
+
+ df$TempF <- df$Temp * 9/5 + 32 
+
+head(df)
+
+df$Date <- as.Date(df$Date, format = "%d-%m-%Y")
+df$Day   <- as.numeric(format(df$Date, "%d"))
+df$Month <- as.numeric(format(df$Date, "%m"))
+df$Year  <- as.numeric(format(df$Date, "%Y"))
+
+
+head(df)
+
+
+city_avg_temp <- aggregate(df$Temperature, by = list(City = df$City), FUN = mean, na.rm = TRUE)
+
+hottest <- city_avg_temp[which.max(city_avg_temp$x), ]
+
+coldest <- city_avg_temp[which.min(city_avg_temp$x), ]
+
+print("Hottest City (average temperature):")
+print(hottest)
+
+print("Coldest City (average temperature):")
+print(coldest)
+
+
+city_split <- split(df, df$City)
+
+max_rain_days <- data.frame()
+
+for (city_data in city_split) {
+  # Find the row with max rainfall
+  max_row <- city_data[which.max(city_data$Rainfall), ]
+  
+  # Append to results
+  max_rain_days <- rbind(max_rain_days, max_row)
+}
+
+max_rain_days <- max_rain_days[, c("City", "Date", "Rainfall")]
+
+print(max_rain_days)
+
+
+city_avg_humidity <- aggregate(df$Humidity, by = list(City = df$City), FUN = mean, na.rm = TRUE)
+colnames(city_avg_humidity) <- c("City", "Avg_Humidity")
+print(city_avg_humidity)
+
+
+#Task 4: Visualization 
+#1. Plot line graphs to show temperature trends of all cities over time. 
+#2. Create bar plots for weekly average rainfall comparison. 
+#3. Use boxplots to show humidity distribution across cities. 
+
+
+df$Date <- as.Date(df$Date, format = "%d-%m-%Y")
+
+cities <- unique(df$City)
+
+plot(df$Date[df$City == cities[1]],
+     df$Temperature[df$City == cities[1]],
+     type = "l",
+     col = 1,
+     xlab = "Date",
+     ylab = "Temperature",
+     main = "Temperature Trends by City",
+     ylim = range(df$Temperature, na.rm = TRUE))
+
+colors <- 1:length(cities)  
+
+for (i in 2:length(cities)) {
+  city_data <- df[df$City == cities[i], ]
+  lines(city_data$Date, city_data$Temperature, col = colors[i])
+}
+
+legend("topright", legend = cities, col = colors, lty = 1)
+
+
+
+
+boxplot(Humidity ~ City, 
+        data = df,
+        col = "lightgreen",
+        main = "Humidity Distribution Across Cities",
+        xlab = "City",
+        ylab = "Humidity (%)",
+        las = 2)  
+
+
+
+
+
+
